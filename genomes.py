@@ -20,6 +20,7 @@ download_gtf=jawm.Process(
 genomes gtf --organism {{organism}} --release {{release}} --dest {{output_folder}} --filename {{filename}} {{extra_args}}
 cd {{output_folder}} 
 unpigz {{filename}}
+grep -v -i 'biotype "rRNA' {{organism}}.{{release}}.gtf | grep -v -i "Mt_rRNA" | grep -v -i srrna > {{organism}}.{{release}}.no.rRNA.gtf
 """,
     container="mpgagebioinformatics/agepy:932dfe2",
     var={"extra_args":""},
