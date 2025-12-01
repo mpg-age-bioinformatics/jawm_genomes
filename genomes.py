@@ -1,12 +1,108 @@
 import jawm
 import os
 
+from ftplib import FTP
+
+AGEPY_IMAGE="mpgagebioinformatics/agepy:7c412ae"
+
+def get_latest_ensembl_release(organism: str = None):
+    """
+    Connect to ftp://ftp.ensembl.org/pub/
+    Detect the latest Ensembl release (e.g. 'release-112').
+    
+    If `organism` is provided (e.g. 'homo_sapiens'),
+    checks whether that organism exists inside the latest release
+    under the 'fasta' directory and returns both the release and
+    a boolean indicating availability.
+    """
+
+    ftp_server = "ftp.ensembl.org"
+    base_dir = "/pub/"
+
+    # connect anonymously
+    ftp = FTP(ftp_server)
+    ftp.login()
+
+    # list directories in /pub/
+    ftp.cwd(base_dir)
+    entries = ftp.nlst()
+
+    # extract release directories: release-110, release-111, ...
+    releases = []
+    for e in entries:
+        if e.startswith("release-"):
+            try:
+                num = int(e.split("-")[1])
+                releases.append((num, e))
+            except ValueError:
+                pass
+
+    if not releases:
+        raise RuntimeError("No Ensembl releases found on FTP server.")
+
+    # find highest release number
+    latest_num, latest_name = max(releases, key=lambda x: x[0])
+
+    # if organism is not requested, return the latest release
+    if organism is None:
+        ftp.quit()
+        return latest_name.split("release-")[1]
+
+    # check if organism folder exists in this release (e.g. /pub/release-112/fasta/homo_sapiens/)
+    check_path = f"{base_dir}{latest_name}/fasta/"
+    ftp.cwd(check_path)
+    fasta_entries = ftp.nlst()
+
+    organism_available = organism.lower() in [x.lower() for x in fasta_entries]
+
+    ftp.quit()
+    return latest_name.split("release-")[0] , organism_available
+
+def check_primary_assembly_exists(organism: str, release: int):
+    """
+    Checks whether a file ending with 'primary_assembly.fa.gz'
+    exists for the given organism and release on the Ensembl FTP server.
+
+    Example path:
+      ftp://ftp.ensembl.org/pub/release-115/fasta/drosophila_melanogaster/dna/
+
+    Returns:
+        primary_assembly  – if such a file exists
+        toplelvel – otherwise
+    """
+
+    ftp_server = "ftp.ensembl.org"
+    base_path = f"/pub/release-{release}/fasta/{organism}/dna/"
+
+    ftp = FTP(ftp_server)
+    ftp.login()  # anonymous login
+
+    try:
+        ftp.cwd(base_path)
+    except Exception:
+        ftp.quit()
+        return False  # folder doesn't exist → organism or release may not be present
+
+    # Get directory listing
+    try:
+        files = ftp.nlst()
+    except Exception:
+        ftp.quit()
+        return False
+
+    ftp.quit()
+
+    if any(f.endswith("primary_assembly.fa.gz") for f in files) :
+        return "primary_assembly"
+    else:
+        return "toplevel"
+
 genomes_list=jawm.Process( 
     name="genomes_list",
     script="""#!/bin/bash
 genomes {{extra_args}}
 """,
-    container="mpgagebioinformatics/agepy:932dfe2",
+    container=AGEPY_IMAGE,
     # here you can describe your variables
     desc={
         "extra_args": "",
@@ -22,8 +118,11 @@ cd {{output_folder}}
 unpigz {{filename}}
 grep -v -i 'biotype "rRNA' {{organism}}.{{release}}.gtf | grep -v -i "Mt_rRNA" | grep -v -i srrna > {{organism}}.{{release}}.no.rRNA.gtf
 """,
-    container="mpgagebioinformatics/agepy:932dfe2",
-    var={"extra_args":""},
+    container=AGEPY_IMAGE,
+    var={
+        "extra_args":"",
+        "release":"last"
+        },
     # here you can describe your variables
     desc={
         "organism": "An organism as listed in AGEpy, genones organisms (eg. homo_sapiens)",
@@ -43,9 +142,11 @@ unpigz {{filename}}
 fasta="{{filename}}" 
 ln -s ./${fasta%.gz} {{organism}}.{{release}}.fa
 """,
-    container="mpgagebioinformatics/agepy:932dfe2",
-    var={"extra_args":""},
-    # here you can describe your variables
+    container=AGEPY_IMAGE,
+    var={
+        "extra_args":"",
+        "release":"last"
+        },    # here you can describe your variables
     desc={
         "organism": "An organism as listed in AGEpy, genones organisms (eg. homo_sapiens)",
         "release":"A release number as listed in AGEpy genomes release (eg. 115)  or 'last'",
