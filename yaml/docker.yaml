@@ -1,6 +1,7 @@
 # a docker yaml genomes
 - scope: global
   environment: "docker"
+  parallel: False  
   var:
     organism: "caenorhabditis_elegans"
     release: 113
