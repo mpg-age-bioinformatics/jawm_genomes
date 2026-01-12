@@ -1,62 +1,73 @@
 import jawm
 import os
-
-from ftplib import FTP
+from ftplib import FTP, error_perm
+from typing import Optional, Tuple
 
 AGEPY_IMAGE="mpgagebioinformatics/agepy:7c412ae"
 
-def get_latest_ensembl_release(organism: str = None):
-    """
-    Connect to ftp://ftp.ensembl.org/pub/
-    Detect the latest Ensembl release (e.g. 'release-112').
-    
-    If `organism` is provided (e.g. 'homo_sapiens'),
-    checks whether that organism exists inside the latest release
-    under the 'fasta' directory and returns both the release and
-    a boolean indicating availability.
-    """
 
+def get_latest_ensembl_release(organism: Optional[str] = None) -> Tuple[str, bool]:
+    """
+    Connects to ftp://ftp.ensembl.org/pub/
+    Finds the latest Ensembl release number.
+    
+    If `organism` is provided (e.g. 'homo_sapiens'), keeps lowering the release
+    number until it finds a release where /pub/release-<N>/fasta/<organism>/ exists.
+
+    Returns:
+      (release_number_as_string, organism_available)
+        - If organism is None -> returns (latest_release_number, True)
+        - If organism is provided and not found in any release -> returns (latest_release_number, False)
+          (you can change this behavior to raise if preferred)
+    """
     ftp_server = "ftp.ensembl.org"
     base_dir = "/pub/"
 
-    # connect anonymously
-    ftp = FTP(ftp_server)
+    org = organism.lower() if organism else None
+
+    ftp = FTP(ftp_server, timeout=30)
     ftp.login()
+    try:
+        ftp.cwd(base_dir)
+        entries = ftp.nlst()
 
-    # list directories in /pub/
-    ftp.cwd(base_dir)
-    entries = ftp.nlst()
+        releases = []
+        for e in entries:
+            if e.startswith("release-"):
+                try:
+                    num = int(e.split("-", 1)[1])
+                    releases.append(num)
+                except ValueError:
+                    continue
 
-    # extract release directories: release-110, release-111, ...
-    releases = []
-    for e in entries:
-        if e.startswith("release-"):
+        if not releases:
+            raise RuntimeError("No Ensembl releases found on FTP server.")
+
+        latest_num = max(releases)
+
+        # No organism requested: just return latest
+        if org is None:
+            return str(latest_num), True
+
+        # Walk backwards until organism is found or releases exhausted
+        for rel in range(latest_num, 0, -1):
+            # Check existence of /pub/release-<rel>/fasta/<organism>/
+            org_dir = f"{base_dir}release-{rel}/fasta/{org}/"
             try:
-                num = int(e.split("-")[1])
-                releases.append((num, e))
-            except ValueError:
-                pass
+                ftp.cwd(org_dir)
+                return str(rel), True
+            except error_perm:
+                # Directory doesn't exist or no permission -> try previous release
+                continue
 
-    if not releases:
-        raise RuntimeError("No Ensembl releases found on FTP server.")
+        # Not found in any release (rare). Choose behavior:
+        return str(latest_num), False
 
-    # find highest release number
-    latest_num, latest_name = max(releases, key=lambda x: x[0])
-
-    # if organism is not requested, return the latest release
-    if organism is None:
-        ftp.quit()
-        return latest_name.split("release-")[1]
-
-    # check if organism folder exists in this release (e.g. /pub/release-112/fasta/homo_sapiens/)
-    check_path = f"{base_dir}{latest_name}/fasta/"
-    ftp.cwd(check_path)
-    fasta_entries = ftp.nlst()
-
-    organism_available = organism.lower() in [x.lower() for x in fasta_entries]
-
-    ftp.quit()
-    return latest_name.split("release-")[0] , organism_available
+    finally:
+        try:
+            ftp.quit()
+        except Exception:
+            pass
 
 def check_primary_assembly_exists(organism: str, release: int):
     """
@@ -65,6 +76,7 @@ def check_primary_assembly_exists(organism: str, release: int):
 
     Example path:
       ftp://ftp.ensembl.org/pub/release-115/fasta/drosophila_melanogaster/dna/
+      ftp://ftp.ensembl.org/pub/release-116/fasta/caenorhabditis_elegans/dna/
 
     Returns:
         primary_assembly  – if such a file exists
