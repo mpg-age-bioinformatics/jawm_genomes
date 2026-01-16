@@ -173,7 +173,7 @@ if __name__ == "__main__":
     import sys
     from jawm.utils import workflow, load_modules
 
-    workflows, var, args, unknown_args = jawm.utils.parse_arguments( [ "main", "genomes", "releases", "organisms", "test" ] )
+    workflows, var, args, unknown_args = jawm.utils.parse_arguments( [ "main", "genomes", "releases", "organisms", "kallisto", "test" ] )
 
     if workflow( [ "releases" ], workflows ) :
         genomes_list_=genomes_list.clone()
@@ -192,18 +192,56 @@ if __name__ == "__main__":
     if workflow( [ "releases", "organisms" ], workflows ) :
         sys.exit()
 
-    if workflow( [ "main", "genomes", "test" ], workflows ) :
+    if workflow( [ "main", "genomes", "test", "kallisto" ], workflows ) :
+
+        if "seq_type" not in var :
+            seq_type=check_primary_assembly_exists( var['organism'], var['release'] )
+            jawm.Process.update( var={ "seq_type" : seq_type } )
+            var["seq_type"]=seq_type
 
         # execute process
-        download_gtf.var["filename"] = download_gtf.var["organism"] + "." + str(download_gtf.var["release"]) + ".gtf.gz"
+        download_gtf.var["filename"] = var["organism"] + "." + str(var["release"]) + ".gtf.gz"
         download_gtf.execute()
 
-        download_dna.var["filename"] = download_dna.var["organism"] + "." + str(download_dna.var["release"]) + "." + download_dna.var["seq_type"] + ".dna.fa.gz"
+        download_dna.var["filename"] = var["organism"] + "." + str(var["release"]) + "." + var["seq_type"] + ".dna.fa.gz"
         download_dna.execute()
 
         jawm.Process.wait( [ download_gtf.hash, download_dna.hash ]  )
         print(download_gtf.get_output())
         print(download_dna.get_output())
+
+    
+    if workflow( [ "kallisto" ], workflows ) :
+
+        # example command line usage:
+        # folder=/nexus/posix0/MAGE-flaski/service/genomes/jawm
+        # jawm genomes.py kallisto \
+        #   -l ${folder}/caenorhabditis_elegans/115/jawm_logs \ 
+        #   -p yaml/hpc.yaml \
+        #   --global.organism caenorhabditis_elegans \ 
+        #   --global.release 115 \ 
+
+        kallisto_dic={ 
+            "mk.kallisto_index": os.path.join( 
+                var["output_folder"], "kallisto_index" 
+                ),
+            "map.gtf_file": os.path.join( 
+                var["output_folder"],
+                f'{var["organism"]}.{var["release"]}.no.rRNA.gtf' 
+                ),
+            "map.fasta_file": os.path.join( 
+                var["output_folder"], 
+                f'{var["organism"]}.{var["release"]}.{var["seq_type"]}.dna.fa' 
+                )
+        }
+
+        load_modules("jawm_kallisto")
+
+        jawm.Process.update( var=kallisto_dic )
+
+        kallisto.get_genome.execute()
+        kallisto.writecdna.execute( kallisto.get_genome.hash )
+        kallisto.indexer.execute( kallisto.writecdna.hash )
 
 
     if workflow( "test", workflows ) :
