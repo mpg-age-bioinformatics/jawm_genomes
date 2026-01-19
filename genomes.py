@@ -216,7 +216,7 @@ if __name__ == "__main__":
         # example command line usage:
         # folder=/nexus/posix0/MAGE-flaski/service/genomes/jawm
         # jawm genomes.py kallisto \
-        #   -l ${folder}/caenorhabditis_elegans/115/jawm_logs \ 
+        #   -l ${folder}/caenorhabditis_elegans/115/jawm_logs \
         #   -p yaml/hpc.yaml \
         #   --global.organism caenorhabditis_elegans \ 
         #   --global.release 115 \ 
