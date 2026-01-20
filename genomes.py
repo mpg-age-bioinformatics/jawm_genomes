@@ -218,8 +218,9 @@ if __name__ == "__main__":
         # jawm genomes.py kallisto \
         #   -l ${folder}/caenorhabditis_elegans/115/jawm_logs \
         #   -p yaml/hpc.yaml \
-        #   --global.organism caenorhabditis_elegans \ 
-        #   --global.release 115 \ 
+        #   --global.var.mk.output_folder=${folder}/caenorhabditis_elegans/115/
+        #   --global.var.organism caenorhabditis_elegans \ 
+        #   --global.var.release 115 \ 
 
         kallisto_dic={ 
             "mk.kallisto_index": os.path.join( 

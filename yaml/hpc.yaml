@@ -8,7 +8,3 @@
   # before_script: "module load apptainer"
   # manager_slurm: {"--ntasks-per-core":"2", "-p":"general,small" }
   parallel: True
-  var:
-    mk.output_folder: "/nexus/posix0/MAGE-flaski/service/genomes/jawm/caenorhabditis_elegans/115/"
-
-  # --global.var.mk.output_folder=/nexus/posix0/MAGE-flaski/service/genomes/jawm/caenorhabditis_elegans/115/
