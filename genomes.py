@@ -3,7 +3,7 @@ import os
 from ftplib import FTP, error_perm
 from typing import Optional, Tuple
 
-AGEPY_IMAGE="mpgagebioinformatics/agepy:7c412ae"
+AGEPY_IMAGE="mpgagebioinformatics/agepy:9acb5de"
 
 
 def get_latest_ensembl_release(organism: Optional[str] = None) -> Tuple[str, bool]:

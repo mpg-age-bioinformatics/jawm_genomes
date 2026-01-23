@@ -1,0 +1,11 @@
+- scope: process
+  name: genomes_list
+  container: /nexus/posix0/MAGE-flaski/service/images/jawm/agepy-9acb5de.sif
+
+- scope: process
+  name: download_gtf
+  container: /nexus/posix0/MAGE-flaski/service/images/jawm/agepy-9acb5de.sif
+
+- scope: process
+  name: download_dna
+  container: /nexus/posix0/MAGE-flaski/service/images/jawm/agepy-9acb5de.sif
