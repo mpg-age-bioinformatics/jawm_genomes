@@ -171,9 +171,10 @@ ln -s ./${fasta%.gz} {{organism}}.{{release}}.fa
 
 if __name__ == "__main__":
     import sys
+    from pathlib import Path
     from jawm.utils import workflow, load_modules
 
-    workflows, var, args, unknown_args = jawm.utils.parse_arguments( [ "main", "genomes", "releases", "organisms", "kallisto", "test" ] )
+    workflows, var, args, unknown_args = jawm.utils.parse_arguments( [ "main", "genomes", "releases", "organisms", "kallisto", "bwa", "test" ] )
 
     if workflow( [ "releases" ], workflows ) :
         genomes_list_=genomes_list.clone()
@@ -192,8 +193,8 @@ if __name__ == "__main__":
     if workflow( [ "releases", "organisms" ], workflows ) :
         sys.exit()
 
-    if workflow( [ "main", "genomes", "test", "kallisto" ], workflows ) :
-
+    if workflow( [ "main", "genomes", "test", "kallisto", "bwa" ], workflows ) :
+        print(var)
         if "seq_type" not in var :
             seq_type=check_primary_assembly_exists( var['organism'], var['release'] )
             jawm.Process.update( var={ "seq_type" : seq_type } )
@@ -244,6 +245,38 @@ if __name__ == "__main__":
         kallisto.writecdna.execute( kallisto.get_genome.hash )
         kallisto.indexer.execute( kallisto.writecdna.hash )
 
+    ###########
+
+    if workflow( [ "bwa" ], workflows ) :
+
+        # example command line usage:
+        # folder=/nexus/posix0/MAGE-flaski/service/genomes/jawm
+        # jawm genomes.py bwa \
+        #   -l ${folder}/caenorhabditis_elegans/115/jawm_logs \
+        #   -p yaml/hpc.yaml \
+        #   --global.var.mk.output_folder=${folder}/caenorhabditis_elegans/115/
+        #   --global.var.organism caenorhabditis_elegans \ 
+        #   --global.var.release 115 \ 
+
+        bwa_dic={ 
+            "mk.bwa_index": os.path.join( 
+                var["output_folder"], f"{var['seq_type']}_bwa"
+                ),
+            "map.fasta_file": os.path.join( 
+                var["output_folder"], 
+                f'{var["organism"]}.{var["release"]}.{var["seq_type"]}.dna.fa' 
+                ),
+            "map.genomes_folder": Path(var["output_folder"]).parents[1]
+        }
+
+        load_modules("jawm_bwa")
+        jawm.Process.update( var=bwa_dic )
+
+        # generate indexes
+        bwa.bwa_indexer.execute()
+
+
+        
 
     if workflow( "test", workflows ) :
 
