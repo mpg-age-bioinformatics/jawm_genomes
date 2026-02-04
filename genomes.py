@@ -194,7 +194,6 @@ if __name__ == "__main__":
         sys.exit()
 
     if workflow( [ "main", "genomes", "test", "kallisto", "bwa" ], workflows ) :
-        print(var)
         if "seq_type" not in var :
             seq_type=check_primary_assembly_exists( var['organism'], var['release'] )
             jawm.Process.update( var={ "seq_type" : seq_type } )
@@ -215,13 +214,11 @@ if __name__ == "__main__":
     if workflow( [ "kallisto" ], workflows ) :
 
         # example command line usage:
+        # release="115"
         # folder=/nexus/posix0/MAGE-flaski/service/genomes/jawm
-        # jawm genomes.py kallisto \
-        #   -l ${folder}/caenorhabditis_elegans/115/jawm_logs \
-        #   -p yaml/hpc.yaml \
-        #   --global.var.mk.output_folder=${folder}/caenorhabditis_elegans/115/
-        #   --global.var.organism caenorhabditis_elegans \ 
-        #   --global.var.release 115 \ 
+        # for organism in mus_musculus homo_sapiens drosophila_melanogaster nothobranchius_furzeri danio_rerio ; do
+        # echo "jawm genomes.py kallisto -l ${folder}/${organism}/${release}/jawm_logs -p yaml/hpc.yaml --global.var.mk.output_folder ${folder}/${organism}/${release}/ --global.var.organism ${organism}  --global.var.release ${release}"
+        # done
 
         kallisto_dic={ 
             "mk.kallisto_index": os.path.join( 
