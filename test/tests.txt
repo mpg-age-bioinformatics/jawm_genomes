@@ -1,2 +1,2 @@
 #jawm_file.py;workflow;parameters.file1.yaml,parameters.file2.yaml;"Test name";test_hash
-genomes.py;test;./test/yaml/test.yaml;"Main workflow test";27f5cb5775927b588bb53fc13bb54f9208ba310d8fee6dba10ef69645c529190
+genomes.py;test;./test/yaml/test.yaml;"Main workflow test";9efca3570d43b7a572428d7143046d869f3a30f5d2c2ef1918148b7269bba55d
